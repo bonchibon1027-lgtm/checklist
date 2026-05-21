@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>忘れ物チェック表</title>
+
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+
+:root{
+  --text-color:#333;
+  --box-bg:#fff;
+  --dash-bg:rgba(255,255,255,0.6);
+}
+
+body{
+  font-family:'M PLUS Rounded 1c',sans-serif;
+  margin:0;
+  padding:0;
+  min-height:100vh;
+  transition:background-color .4s;
+  color:var(--text-color);
+}
+
+body.theme-morning{
+  background:#ffe8d6;
+}
+
+body.theme-day{
+  background:#e0f7fa;
+}
+
+body.theme-night{
+  background:#2c3e50;
+  --text-color:#f1f2f6;
+  --box-bg:#34495e;
+  --dash-bg:rgba(0,0,0,0.3);
+}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  padding:15px 20px;
+}
+
+button{
+  border:none;
+  border-radius:20px;
+  padding:8px 16px;
+  cursor:pointer;
+  font-family:inherit;
+  font-weight:bold;
+  transition:.2s;
+}
+
+button:hover{
+  opacity:.8;
+}
+
+.delete-main-btn{
+  background:transparent;
+  border:2px solid #ff4757;
+  color:#ff4757;
+}
+
+.delete-main-btn.active{
+  background:#ff4757;
+  color:white;
+}
+
+.add-main-btn{
+  background:#2ed573;
+  color:white;
+}
+
+.container{
+  max-width:500px;
+  margin:auto;
+  padding:20px;
+  background:var(--box-bg);
+  border-radius:15px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+.dashboard{
+  background:var(--dash-bg);
+  padding:15px;
+  border-radius:15px;
+  text-align:center;
+  margin-bottom:20px;
+}
+
+.clock{
+  font-size:3.5rem;
+  font-weight:bold;
+  font-variant-numeric:tabular-nums;
+}
+
+.clock .sec{
+  font-size:1.5rem;
+  color:#888;
+}
+
+.weather-info{
+  font-size:1.1rem;
+  margin-top:10px;
+  font-weight:bold;
+}
+
+h1{
+  text-align:center;
+}
+
+.preset-area{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  margin-bottom:20px;
+}
+
+.preset-select{
+  padding:8px 15px;
+  border-radius:10px;
+  border:2px solid #ccc;
+  font-family:inherit;
+}
+
+.add-preset-btn{
+  width:35px;
+  height:35px;
+  border-radius:50%;
+  background:#f3a683;
+  color:white;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:1.2rem;
+  padding:0;
+}
+
+ul{
+  list-style:none;
+  padding:0;
+}
+
+li{
+  display:flex;
+  align-items:center;
+  padding:12px 10px;
+  border-bottom:1px dashed #ccc;
+}
+
+.checkbox{
+  width:22px;
+  height:22px;
+  margin-right:15px;
+}
+
+.item-text{
+  flex-grow:1;
+  transition:.3s;
+}
+
+.checked .item-text{
+  color:#999;
+  text-decoration:line-through;
+}
+
+.remove-item-btn{
+  display:none;
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  background:#ff4757;
+  color:white;
+}
+
+.delete-mode .remove-item-btn{
+  display:block;
+}
+
+.success-message{
+  display:none;
+  text-align:center;
+  margin-top:25px;
+}
+
+.success-text{
+  display:inline-block;
+  font-size:2rem;
+  font-weight:bold;
+  color:#ff6b81;
+  animation:bouncePop .6s;
+}
+
+@keyframes bouncePop{
+
+  0%{
+    transform:scale(.3);
+    opacity:0;
+  }
+
+  50%{
+    transform:scale(1.1);
+  }
+
+  100%{
+    transform:scale(1);
+    opacity:1;
+  }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+
+  <button id="toggleDeleteBtn" class="delete-main-btn">
+    削除
+  </button>
+
+  <button id="showAddModalBtn" class="add-main-btn">
+    追加
+  </button>
+
+</div>
+
+<div class="container">
+
+  <div class="dashboard">
+
+```
+<div class="clock">
+  <span id="hmDisplay">00:00</span>
+  <span class="sec" id="sDisplay">.00</span>
+</div>
+
+<div class="weather-info" id="weatherInfo">
+  天気を取得中...
+</div>
+```
+
+  </div>
+
+  <h1>忘れ物チェック</h1>
+
+  <div class="preset-area">
+
+```
+<select id="presetSelect" class="preset-select"></select>
+
+<button id="showAddPresetBtn" class="add-preset-btn">
+  ＋
+</button>
+```
+
+  </div>
+
+  <ul id="checkList"></ul>
+
+  <div class="success-message" id="successMessage">
+
+```
+<div class="success-text">
+  🌸 いってらっしゃい！ 🌸<br>
+  ✨ 今日も頑張ろう！ ✨
+</div>
+```
+
+  </div>
+
+</div>
+
+<script>
+
+const STORAGE_KEY_PRESETS = 'myChecklistPresetsData';
+const STORAGE_KEY_CURRENT = 'myChecklistCurrentPreset';
+
+const checkList = document.getElementById('checkList');
+const successMessage = document.getElementById('successMessage');
+const presetSelect = document.getElementById('presetSelect');
+
+let isAlreadyCelebrated = false;
+
+let presets = {
+  "いつもの":[
+    { text:"スマホ", checked:false },
+    { text:"お財布", checked:false },
+    { text:"家の鍵", checked:false }
+  ]
+};
+
+let currentPreset = "いつもの";
+
+loadStorage();
+
+function loadStorage(){
+
+  try{
+
+    const savedPresets =
+      localStorage.getItem(STORAGE_KEY_PRESETS);
+
+    const savedCurrent =
+      localStorage.getItem(STORAGE_KEY_CURRENT);
+
+    if(savedPresets){
+      presets = JSON.parse(savedPresets);
+    }
+
+    if(savedCurrent && presets[savedCurrent]){
+      currentPreset = savedCurrent;
+    }
+
+    Object.keys(presets).forEach(name=>{
+
+      presets[name].forEach(item=>{
+
+        item.checked = false;
+
+      });
+
+    });
+
+  }catch(error){
+
+    console.error(error);
+
+  }
+
+}
+
+function saveStorage(){
+
+  localStorage.setItem(
+    STORAGE_KEY_PRESETS,
+    JSON.stringify(presets)
+  );
+
+  localStorage.setItem(
+    STORAGE_KEY_CURRENT,
+    currentPreset
+  );
+
+}
+
+function updatePresetSelect(){
+
+  presetSelect.innerHTML = '';
+
+  Object.keys(presets).forEach(name=>{
+
+    const option = document.createElement('option');
+
+    option.value = name;
+    option.textContent = name;
+
+    if(name === currentPreset){
+      option.selected = true;
+    }
+
+    presetSelect.appendChild(option);
+
+  });
+
+}
+
+function renderList(){
+
+  checkList.innerHTML = '';
+
+  presets[currentPreset].forEach((item,index)=>{
+
+    createListItem(item,index);
+
+  });
+
+  checkAllCompleted();
+
+}
+
+function createListItem(item,index){
+
+  const li = document.createElement('li');
+
+  if(item.checked){
+    li.classList.add('checked');
+  }
+
+  const checkbox = document.createElement('input');
+
+  checkbox.type = 'checkbox';
+  checkbox.className = 'checkbox';
+  checkbox.checked = item.checked;
+
+  checkbox.addEventListener('change',()=>{
+
+    item.checked = checkbox.checked;
+
+    li.classList.toggle(
+      'checked',
+      item.checked
+    );
+
+    saveStorage();
+
+    checkAllCompleted();
+
+  });
+
+  const span = document.createElement('span');
+
+  span.className = 'item-text';
+  span.textContent = item.text;
+
+  const removeBtn = document.createElement('button');
+
+  removeBtn.className = 'remove-item-btn';
+  removeBtn.textContent = '×';
+
+  removeBtn.addEventListener('click',()=>{
+
+    presets[currentPreset].splice(index,1);
+
+    saveStorage();
+
+    renderList();
+
+  });
+
+  li.appendChild(checkbox);
+  li.appendChild(span);
+  li.appendChild(removeBtn);
+
+  checkList.appendChild(li);
+
+}
+
+function checkAllCompleted(){
+
+  const items = presets[currentPreset];
+
+  if(items.length === 0){
+
+    successMessage.style.display = 'none';
+
+    isAlreadyCelebrated = false;
+
+    return;
+
+  }
+
+  const allChecked =
+    items.every(item=>item.checked);
+
+  successMessage.style.display =
+    allChecked ? 'block' : 'none';
+
+  if(allChecked){
+
+    if(!isAlreadyCelebrated){
+
+      launchConfetti();
+
+      isAlreadyCelebrated = true;
+
+    }
+
+  }else{
+
+    isAlreadyCelebrated = false;
+
+  }
+
+}
+
+function launchConfetti(){
+
+  const settings = {
+    particleCount:100,
+    spread:70,
+    colors:[
+      '#ff6b81',
+      '#f3a683',
+      '#78e08f',
+      '#60a3bc',
+      '#feca57'
+    ]
+  };
+
+  confetti({
+    ...settings,
+    angle:60,
+    origin:{ x:0, y:0.8 }
+  });
+
+  confetti({
+    ...settings,
+    angle:120,
+    origin:{ x:1, y:0.8 }
+  });
+
+}
+
+function updateClock(){
+
+  const now = new Date();
+
+  const h =
+    String(now.getHours()).padStart(2,'0');
+
+  const m =
+    String(now.getMinutes()).padStart(2,'0');
+
+  const s =
+    String(now.getSeconds()).padStart(2,'0');
+
+  document.getElementById('hmDisplay')
+    .textContent = `${h}:${m}`;
+
+  document.getElementById('sDisplay')
+    .textContent = `.${s}`;
+
+  const delay =
+    1000 - now.getMilliseconds();
+
+  setTimeout(updateClock, delay);
+
+}
+
+updateClock();
+
+function applyTheme(){
+
+  const hour = new Date().getHours();
+
+  if(hour >= 5 && hour < 11){
+
+    document.body.classList.add(
+      'theme-morning'
+    );
+
+  }else if(hour < 17){
+
+    document.body.classList.add(
+      'theme-day'
+    );
+
+  }else{
+
+    document.body.classList.add(
+      'theme-night'
+    );
+
+  }
+
+}
+
+applyTheme();
+
+async function fetchWeather(){
+
+  const weatherInfo =
+    document.getElementById('weatherInfo');
+
+  const weatherMap = [
+    { max:0, text:'☀️ 快晴' },
+    { max:3, text:'⛅️ くもり' },
+    { max:48, text:'🌫️ 霧' },
+    { max:67, text:'☔️ 雨' },
+    { max:77, text:'⛄️ 雪' },
+    { max:82, text:'🌧️ 激しい雨' },
+    { max:999, text:'⛈️ 雷雨' }
+  ];
+
+  try{
+
+    const res = await fetch(
+      'https://api.open-meteo.com/v1/forecast?latitude=35.6895&longitude=139.6917&current_weather=true&timezone=Asia%2FTokyo'
+    );
+
+    const data = await res.json();
+
+    const code =
+      data.current_weather.weathercode;
+
+    const temp =
+      data.current_weather.temperature;
+
+    const weather =
+      weatherMap.find(
+        item=>code <= item.max
+      )?.text || '🌤';
+
+    weatherInfo.textContent =
+      `現在の天気: ${weather} / 気温: ${temp}℃`;
+
+  }catch(error){
+
+    console.error(error);
+
+    weatherInfo.textContent =
+      '天気を取得できませんでした';
+
+  }
+
+}
+
+fetchWeather();
+
+document.getElementById('showAddModalBtn')
+.addEventListener('click',()=>{
+
+  const text = prompt(
+    '追加する持ち物を入力'
+  );
+
+  if(!text) return;
+
+  presets[currentPreset].push({
+    text:text.trim(),
+    checked:false
+  });
+
+  saveStorage();
+
+  renderList();
+
+});
+
+document.getElementById('showAddPresetBtn')
+.addEventListener('click',()=>{
+
+  const name = prompt(
+    '新しいセット名'
+  );
+
+  if(!name) return;
+
+  if(presets[name]) return;
+
+  presets[name] = [];
+
+  currentPreset = name;
+
+  saveStorage();
+
+  updatePresetSelect();
+
+  renderList();
+
+});
+
+presetSelect.addEventListener('change',(e)=>{
+
+  currentPreset = e.target.value;
+
+  saveStorage();
+
+  renderList();
+
+});
+
+document.getElementById('toggleDeleteBtn')
+.addEventListener('click',()=>{
+
+  checkList.classList.toggle(
+    'delete-mode'
+  );
+
+  document
+    .getElementById('toggleDeleteBtn')
+    .classList.toggle('active');
+
+});
+
+updatePresetSelect();
+
+renderList();
+
+</script>
+
+</body>
+</html>
